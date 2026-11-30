@@ -92,6 +92,22 @@ function writeContentType(headers: unknown, value: string): void {
   bag['Content-Type'] = value;
 }
 
+function withoutJsonContentType(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig {
+  const contentType = readContentType(config.headers as unknown);
+  if (contentType === undefined || !contentType.toLowerCase().startsWith(JSON_CONTENT_TYPE)) {
+    return config;
+  }
+  const bag = config.headers as unknown as { delete?: (name: string) => unknown } & Record<string, unknown>;
+  if (typeof bag.delete === 'function') {
+    bag.delete(CONTENT_TYPE_HEADER);
+    return config;
+  }
+  for (const key of Object.keys(bag).filter((k) => k.toLowerCase() === CONTENT_TYPE_HEADER)) {
+    Reflect.deleteProperty(bag, key);
+  }
+  return config;
+}
+
 /**
  * The guard, as a pure function over a request config, so it is testable without a network
  * stack and without axios internals. Returns the config it wants sent.
@@ -108,7 +124,7 @@ function applyWriteContentTypeGuard(
   }
 
   if (isRuntimeTypedBody(config.data)) {
-    return config;
+    return withoutJsonContentType(config);
   }
 
   const headerBag: Record<string, unknown> | undefined = config.headers as unknown as
