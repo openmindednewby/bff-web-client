@@ -18,6 +18,9 @@ import type { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 const LOG_CONTEXT = 'errorClassifier';
 const TIMEOUT_ERROR_CODE = 'ECONNABORTED';
 const NETWORK_ERROR_STATUS = 0;
+const CANCELED_ERROR_CODE = 'ERR_CANCELED';
+const CANCELLATION_ERROR_NAMES: readonly string[] = ['CanceledError', 'AbortError'];
+const AXIOS_CANCEL_FLAG = '__CANCEL__';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return isValueDefined(value) && typeof value === 'object';
@@ -31,6 +34,16 @@ function isAxiosError(value: unknown): value is AxiosError {
     return false;
   }
   return 'isAxiosError' in value;
+}
+
+function isCancellation(error: AxiosError): boolean {
+  if (error.code === CANCELED_ERROR_CODE) {
+    return true;
+  }
+  if (CANCELLATION_ERROR_NAMES.includes(error.name)) {
+    return true;
+  }
+  return AXIOS_CANCEL_FLAG in error;
 }
 
 function extractErrorCode(data: unknown): string | undefined {
@@ -130,7 +143,7 @@ function classifyError(error: AxiosError): BffClassifiedError {
  * Handles response errors by classifying them and logging.
  */
 async function handleResponseError(error: unknown, logger: BffLogger): Promise<never> {
-  if (!isAxiosError(error)) {
+  if (!isAxiosError(error) || isCancellation(error)) {
     return Promise.reject(error);
   }
 

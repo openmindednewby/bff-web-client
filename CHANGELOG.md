@@ -2,6 +2,11 @@
 
 All notable changes to `@dloizides/bff-web-client` are documented here.
 
+## [1.5.4] - 2026-12-11
+
+### Fixed
+- `handleResponseError` no longer logs a warning for cancelled requests (`ERR_CANCELED`, `CanceledError`, `AbortError`, axios `__CANCEL__`); it still rejects with the original error. Timeouts (`ECONNABORTED`) are still logged.
+
 ## [1.5.0] - 2026-10-28
 
 ### Added
