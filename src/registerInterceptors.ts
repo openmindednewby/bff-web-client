@@ -8,7 +8,7 @@
  *   2. csrf    (registered second, runs first = attaches the CSRF header)
  *
  * Response interceptors run in ORDER of registration, so:
- *   1. warm-up retry    (retries transient 502/503/504 upstream-cold failures)
+ *   1. warm-up retry    (retries 502/503/504 on reads, and on writes that are safe to repeat)
  *   2. logging          (logs response/error)
  *   3. normalizer       (emits success toast)
  *   4. session expiry   (handles 401 -> clear session, app-supplied port)

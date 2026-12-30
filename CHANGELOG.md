@@ -2,6 +2,13 @@
 
 All notable changes to `@dloizides/bff-web-client` are documented here.
 
+## [1.5.5] - Unreleased
+
+### Fixed
+- The warm-up retry no longer repeats a write that may already have run. After a 502, 503 or 504 a `POST`, `PUT`, `PATCH` or `DELETE` was sent up to three more times, so a payment or an order could be recorded twice. Such a write now fails at once and the error reaches the caller.
+- A write is still repeated when it carries a non-blank `Idempotency-Key`, or when the answer is a 503 with `Retry-After` and an empty body, which `Bff.AspNetCore` 2.10.2 and later sends when it could not forward the request. The code `UPSTREAM_UNAVAILABLE` does not count: BFF endpoints also send it after their own upstream call.
+- `GET`, `HEAD` and `OPTIONS` are repeated as before. A read sent as `POST` (search, export) now counts as a write.
+
 ## [1.5.4] - 2026-12-11
 
 ### Fixed
