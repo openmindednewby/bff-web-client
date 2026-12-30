@@ -9,6 +9,9 @@ All notable changes to `@dloizides/bff-web-client` are documented here.
 - A write is still repeated when it carries a non-blank `Idempotency-Key`, or when the answer is a 503 with `Retry-After` and an empty body, which `Bff.AspNetCore` 2.10.2 and later sends when it could not forward the request. The code `UPSTREAM_UNAVAILABLE` does not count: BFF endpoints also send it after their own upstream call.
 - `GET`, `HEAD` and `OPTIONS` are repeated as before. A read sent as `POST` (search, export) now counts as a write.
 
+### Takeover note
+- The first save after an idle period can now show an error when it meets a cold 502, 503 or 504; before, the retry hid it. The same goes for a search or export sent as `POST`. Check that the screen shows a clear message, and that it does not invite a blind second try where the write may already have run.
+
 ## [1.5.4] - 2026-12-11
 
 ### Fixed
