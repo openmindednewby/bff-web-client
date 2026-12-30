@@ -55,9 +55,8 @@ export interface WarmupRetryInfo {
 }
 
 /**
- * Warm-up retry tuning for {@link RegisterInterceptorsPorts.warmupRetry} — the
- * P1-06 cold-start 502/503/504 retry. All fields optional; defaults are
- * 3 retries, 400ms base (exponential backoff), statuses [502, 503, 504].
+ * Warm-up retry tuning for {@link RegisterInterceptorsPorts.warmupRetry}: 3 retries, 400ms base, statuses [502, 503, 504].
+ * Whatever the statuses, a write is repeated only when it never ran or carries an Idempotency-Key.
  */
 export interface WarmupRetryConfig {
   /** Max retry attempts after the first failure. Default 3. */
@@ -112,8 +111,8 @@ export interface RegisterInterceptorsPorts {
    */
   onSessionExpiry?: InterceptorRegistrar;
   /**
-   * Warm-up retry tuning (P1-06). Transient cold-start `502/503/504`s are
-   * retried with backoff by default; pass overrides here, or `false` to disable.
+   * Warm-up retry tuning (P1-06). Reads that meet a cold-start `502/503/504` are retried with backoff by default;
+   * writes only when it is safe. Pass overrides here, or `false` to disable.
    */
   warmupRetry?: WarmupRetryConfig | false;
 }

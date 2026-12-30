@@ -1,30 +1,16 @@
 /**
- * Response error interceptor: transparently retries transient warm-up failures.
- *
- * WHY (P1-06): on a resource-tight, scale-to-zero prod node the BFF (or its
- * upstream API) can be cold on the FIRST request after idle — the gateway answers
- * `502/503/504` for a few seconds while the upstream comes up, then settles to a
- * correct `401/200`. The unguarded `/bff/me` probe surfaced that transient as an
- * auth error / anonymous flash on first load. These statuses mean the request was
- * NOT processed (upstream unavailable), so retrying is safe for any method.
- *
- * This interceptor catches those statuses and re-issues the SAME request up to
- * `maxRetries` times with exponential backoff, BEFORE the error classifier turns
- * it into a surfaced error — so it must be registered FIRST in the response
- * chain. `4xx` (incl. 401) and `500` fall straight through: a 500 is a real
- * server error, not a warm-up, and must not be retried.
- *
- * Deterministic + timer-injectable: the backoff `sleep` is a port (defaults to
- * `setTimeout`) so unit tests resolve instantly and no jitter/`Math.random` is
- * used.
+ * Response error interceptor: repeats a request that met a cold gateway (502, 503, 504), with backoff, up to `maxRetries` times.
+ * A write is repeated only when {@link isSafeToRepeat} holds. Register it FIRST in the response chain.
  */
+
+import { isSafeToRepeat } from './isSafeToRepeat';
 
 import type { BffLogger, WarmupRetryConfig } from '../types';
 import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
 const LOG_CONTEXT = 'warmupRetry';
 
-/** Gateway/upstream-not-ready statuses that mean "request not processed → safe to retry". */
+/** Gateway statuses of a cold or missing upstream; the request may already have run. */
 const DEFAULT_RETRYABLE_STATUSES: readonly number[] = [502, 503, 504];
 const DEFAULT_MAX_RETRIES = 3;
 const DEFAULT_BASE_DELAY_MS = 400;
@@ -68,7 +54,7 @@ function registerWarmupRetryInterceptor(
       }
 
       const requestConfig = error.config as RetryableConfig | undefined;
-      if (requestConfig === undefined) {
+      if (requestConfig === undefined || !isSafeToRepeat(requestConfig, error.response)) {
         return Promise.reject(error);
       }
 
